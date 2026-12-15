@@ -1,0 +1,16 @@
+{
+  "family": "boosting",
+  "params": {
+    "model__l2_regularization": 1.7790693962001112,
+    "model__learning_rate": 0.04612040833253006,
+    "model__max_iter": 132,
+    "model__max_leaf_nodes": 55,
+    "model__min_samples_leaf": 160,
+    "pre__employment__simpleimputer__strategy": "mean",
+    "pre__never_happened__simpleimputer__strategy": "mean"
+  },
+  "threshold": 0.12,
+  "cv_AP": 0.515261782196781,
+  "cv_AP_sd": 0.01985974755643846,
+  "test_AP": 0.5079195810058217
+}

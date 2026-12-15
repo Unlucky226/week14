@@ -1,0 +1,58 @@
+# Clean-environment run, following README.md exactly (macOS/Linux commands)
+# machine: Linux x86_64, 2 CPUs, system Python 3.13.18
+# a fresh copy of the project in an empty folder: /tmp/fresh/p14-lucky; a new virtual environment is created, so nothing
+# from the development environment is visible
+
+$ python3 -m venv .venv
+$ source .venv/bin/activate
+$ pip install -r requirements.txt
+(installed:)
+joblib          1.6.0
+numpy           2.5.3
+pandas          3.0.5
+scikit-learn    1.9.1
+scipy           1.18.1
+$ python -c "import sys; print(sys.prefix)"
+/tmp/fresh/p14-lucky/.venv
+$ python test_service.py
+PASS  1. artefact loads and is complete  (version 98974fc66064, 38 columns)
+PASS  2. fresh process, no training code, reproduces 10 stored probabilities and labels exactly  (10 rows)
+PASS  3. known input -> stored expected output (probability and readable label)  (high-risk (grade D-G), p = 0.756966513684115)
+PASS  4. missing required field -> rejected with a message  (missing required field(s): ['annual_income']. Send every field; use null where a value doe)
+PASS  5. wrong type -> rejected with a message  (loan_amount must be a number (US$ requested), got 'fifteen thousand')
+PASS  6. out of training range -> clipped, flagged, still predicted  (['annual_income = 2.5e+07 is outside the training range 0 to 2.3e+06; clipped to 2.3e+06'])
+PASS  7. unseen category -> rejected (homeownership); unseen state accepted and flagged  (homeownership = 'BOAT' is not an allowed value; allowed: ['MORTGAGE', 'OWN', 'RENT'])
+PASS  8. NaN -> rejected if never missing in training; imputed and flagged (emp_length); accepted unflagged where null has a meaning (never delinquent)  (annual_income is missing (null or NaN) but is required; the model never saw it missing)
+PASS  9. batch of 100 -> 100 predictions, same order as one at a time
+PASS  10. probabilities lie in [0, 1] and sum to 1
+PASS  11. CLI: one row and a batch of 100 succeed; bad input exits 1 with a JSON error and no traceback
+
+11 of 11 checks passed.
+(exit code 0)
+$ python predict.py --input examples/one_row.json
+{"row": 0, "label": "high-risk (grade D-G)", "action": "send to manual review", "probability_high_risk": 0.756966513684115, "probabilities": {"low-risk (grade A-C)": 0.24303348631588495, "high-risk (grade D-G)": 0.756966513684115}, "threshold": 0.12, "calibrated": true, "calibration_note": "measured in Project 7: out-of-fold calibration error 0.009 over 10 equal-count buckets on the Jan-Feb 2018 training loans; not re-measured on later months, so treat as approximately calibrated", "model_version": "98974fc66064", "flags": [], "imputed_or_clipped": false, "null_by_design": ["annual_income_joint", "debt_to_income_joint", "verification_income_joint"]}
+(exit code 0)
+$ python predict.py --input examples/batch_100.json
+(exit code 0; 100 lines; first two below)
+{"row": 0, "label": "high-risk (grade D-G)", "action": "send to manual review", "probability_high_risk": 0.756966513684115, "probabilities": {"low-risk (grade A-C)": 0.24303348631588495, "high-risk (grade D-G)": 0.756966513684115}, "threshold": 0.12, "calibrated": true, "calibration_note": "measured in Project 7: out-of-fold calibration error 0.009 over 10 equal-count buckets on the Jan-Feb 2018 training loans; not re-measured on later months, so treat as approximately calibrated", "model_version": "98974fc66064", "flags": [], "imputed_or_clipped": false, "null_by_design": ["annual_income_joint", "debt_to_income_joint", "verification_income_joint"]}
+{"row": 1, "label": "high-risk (grade D-G)", "action": "send to manual review", "probability_high_risk": 0.6376990157813894, "probabilities": {"low-risk (grade A-C)": 0.36230098421861057, "high-risk (grade D-G)": 0.6376990157813894}, "threshold": 0.12, "calibrated": true, "calibration_note": "measured in Project 7: out-of-fold calibration error 0.009 over 10 equal-count buckets on the Jan-Feb 2018 training loans; not re-measured on later months, so treat as approximately calibrated", "model_version": "98974fc66064", "flags": [], "imputed_or_clipped": false, "null_by_design": ["months_since_last_delinq", "months_since_90d_late"]}
+$ python predict.py --input examples/bad_missing_field.json
+{"row": 0, "error": "missing required field(s): ['annual_income']. Send every field; use null where a value does not apply and the contract allows it"}
+(exit code 1)
+$ python predict.py --input examples/bad_wrong_type.json
+{"row": 0, "error": "loan_amount must be a number (US$ requested), got 'fifteen thousand'"}
+(exit code 1)
+$ python predict.py --input examples/bad_out_of_range.json
+{"row": 0, "label": "high-risk (grade D-G)", "action": "send to manual review", "probability_high_risk": 0.763496453055534, "probabilities": {"low-risk (grade A-C)": 0.23650354694446596, "high-risk (grade D-G)": 0.763496453055534}, "threshold": 0.12, "calibrated": true, "calibration_note": "measured in Project 7: out-of-fold calibration error 0.009 over 10 equal-count buckets on the Jan-Feb 2018 training loans; not re-measured on later months, so treat as approximately calibrated", "model_version": "98974fc66064", "flags": ["annual_income = 2.5e+07 is outside the training range 0 to 2.3e+06; clipped to 2.3e+06"], "imputed_or_clipped": true, "null_by_design": ["annual_income_joint", "debt_to_income_joint", "verification_income_joint"]}
+(exit code 0)
+$ python predict.py --input examples/bad_unseen_category.json
+{"row": 0, "error": "homeownership = 'BOAT' is not an allowed value; allowed: ['MORTGAGE', 'OWN', 'RENT']"}
+(exit code 1)
+$ python predict.py --input examples/bad_nan.json
+{"row": 0, "error": "annual_income is missing (null or NaN) but is required; the model never saw it missing"}
+(exit code 1)
+$ python latency.py
+machine: Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39, 2 logical CPUs, Python 3.13.18
+batch   1: median    21.0 ms (range 20.4 to 21.4),  21.01 ms per row
+batch  10: median    21.1 ms (range 20.8 to 22.3),   2.11 ms per row
+batch 100: median    23.5 ms (range 23.0 to 23.6),   0.24 ms per row

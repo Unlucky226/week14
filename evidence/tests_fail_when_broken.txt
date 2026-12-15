@@ -1,0 +1,30 @@
+=== python test_service.py --model <artefact with scaler reset, as if not saved>
+PASS  1. artefact loads and is complete  (version c681190494c5, 38 columns)
+FAIL  2. fresh process, no training code, reproduces 10 stored probabilities and labels exactly  (10 rows)
+FAIL  3. known input -> stored expected output (probability and readable label)  (high-risk (grade D-G), p = 0.1540323407550984)
+PASS  4. missing required field -> rejected with a message  (missing required field(s): ['annual_income']. Send every field; use null where a value doe)
+PASS  5. wrong type -> rejected with a message  (loan_amount must be a number (US$ requested), got 'fifteen thousand')
+PASS  6. out of training range -> clipped, flagged, still predicted  (['annual_income = 2.5e+07 is outside the training range 0 to 2.3e+06; clipped to 2.3e+06'])
+PASS  7. unseen category -> rejected (homeownership); unseen state accepted and flagged  (homeownership = 'BOAT' is not an allowed value; allowed: ['MORTGAGE', 'OWN', 'RENT'])
+PASS  8. NaN -> rejected if never missing in training; imputed and flagged (emp_length); accepted unflagged where null has a meaning (never delinquent)  (annual_income is missing (null or NaN) but is required; the model never saw it missing)
+PASS  9. batch of 100 -> 100 predictions, same order as one at a time
+PASS  10. probabilities lie in [0, 1] and sum to 1
+PASS  11. CLI: one row and a batch of 100 succeed; bad input exits 1 with a JSON error and no traceback
+9 of 11 checks passed.
+(exit code 1)
+
+=== python test_service.py --model <artefact with class names swapped>
+PASS  1. artefact loads and is complete  (version 8c636fe7770c, 38 columns)
+FAIL  2. fresh process, no training code, reproduces 10 stored probabilities and labels exactly  (10 rows)
+FAIL  3. known input -> stored expected output (probability and readable label)  (low-risk (grade A-C), p = 0.756966513684115)
+PASS  4. missing required field -> rejected with a message  (missing required field(s): ['annual_income']. Send every field; use null where a value doe)
+PASS  5. wrong type -> rejected with a message  (loan_amount must be a number (US$ requested), got 'fifteen thousand')
+PASS  6. out of training range -> clipped, flagged, still predicted  (['annual_income = 2.5e+07 is outside the training range 0 to 2.3e+06; clipped to 2.3e+06'])
+PASS  7. unseen category -> rejected (homeownership); unseen state accepted and flagged  (homeownership = 'BOAT' is not an allowed value; allowed: ['MORTGAGE', 'OWN', 'RENT'])
+PASS  8. NaN -> rejected if never missing in training; imputed and flagged (emp_length); accepted unflagged where null has a meaning (never delinquent)  (annual_income is missing (null or NaN) but is required; the model never saw it missing)
+PASS  9. batch of 100 -> 100 predictions, same order as one at a time
+PASS  10. probabilities lie in [0, 1] and sum to 1
+PASS  11. CLI: one row and a batch of 100 succeed; bad input exits 1 with a JSON error and no traceback
+9 of 11 checks passed.
+(exit code 1)
+
